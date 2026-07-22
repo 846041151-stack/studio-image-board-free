@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1784739816287,
+      "tag": "0000_lame_mentallo",
+      "breakpoints": true
+    }
+  ]
 }
