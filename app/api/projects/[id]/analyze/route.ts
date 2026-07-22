@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { analysisRuns, projectImages, projects } from "@/db/schema";
 import { AnalysisResultSchema, type AnalysisResult } from "@/lib/analysis-schema";
 import { AMAZON_RULE_SOURCES, ANALYSIS_PROMPT, RULE_VERSION } from "@/lib/amazon-rules";
-import { getRequestUser, unauthorized } from "@/lib/request-user";
+import { getSessionUser, unauthorized } from "@/lib/auth";
 
 type RuntimeEnv = {
   IMAGES_BUCKET: R2Bucket;
@@ -15,7 +15,7 @@ type RuntimeEnv = {
 };
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = getRequestUser(request);
+  const user = await getSessionUser(request);
   if (!user) return unauthorized();
   const { id } = await context.params;
   const db = getDb();
@@ -26,7 +26,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = getRequestUser(request);
+  const user = await getSessionUser(request);
   if (!user) return unauthorized();
   const { id } = await context.params;
   const runtime = env as unknown as RuntimeEnv;
@@ -76,7 +76,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const run = {
       id: crypto.randomUUID(), projectId: id, model, ruleVersion: RULE_VERSION,
       overallScore: normalized.overallScore, resultJson: JSON.stringify(normalized),
-      createdBy: user, createdAt: new Date(),
+      createdBy: user.email, createdAt: new Date(),
     };
     await db.insert(analysisRuns).values(run);
     await db.update(projects).set({ status: normalized.verdict, updatedAt: new Date() }).where(eq(projects.id, id));

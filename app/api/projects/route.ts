@@ -1,10 +1,10 @@
 import { desc } from "drizzle-orm";
 import { getDb } from "@/db";
 import { analysisRuns, projects } from "@/db/schema";
-import { getRequestUser, unauthorized } from "@/lib/request-user";
+import { getSessionUser, unauthorized } from "@/lib/auth";
 
 export async function GET(request: Request) {
-  const user = getRequestUser(request);
+  const user = await getSessionUser(request);
   if (!user) return unauthorized();
 
   const db = getDb();
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = getRequestUser(request);
+  const user = await getSessionUser(request);
   if (!user) return unauthorized();
 
   const body = await request.json() as { name?: string; styleNumber?: string; color?: string };
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const now = new Date();
   const project = {
     id: crypto.randomUUID(), name, styleNumber, color,
-    category: "women_apparel", status: "draft", ownerEmail: user,
+    category: "women_apparel", status: "draft", ownerEmail: user.email,
     createdAt: now, updatedAt: now,
   };
   await getDb().insert(projects).values(project);

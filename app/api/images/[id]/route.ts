@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm";
 import { env } from "cloudflare:workers";
 import { getDb } from "@/db";
 import { projectImages, projects } from "@/db/schema";
-import { getRequestUser, unauthorized } from "@/lib/request-user";
+import { getSessionUser, unauthorized } from "@/lib/auth";
 
 type RuntimeEnv = { IMAGES_BUCKET: R2Bucket };
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = getRequestUser(request);
+  const user = await getSessionUser(request);
   if (!user) return unauthorized();
   const { id } = await context.params;
   const rows = await getDb().select({ image: projectImages }).from(projectImages)

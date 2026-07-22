@@ -2,12 +2,12 @@ import { asc, eq } from "drizzle-orm";
 import { env } from "cloudflare:workers";
 import { getDb } from "@/db";
 import { projectImages, projects } from "@/db/schema";
-import { getRequestUser, unauthorized } from "@/lib/request-user";
+import { getSessionUser, unauthorized } from "@/lib/auth";
 
 type RuntimeEnv = { IMAGES_BUCKET: R2Bucket };
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = getRequestUser(request);
+  const user = await getSessionUser(request);
   if (!user) return unauthorized();
   const { id } = await context.params;
   const db = getDb();
@@ -18,7 +18,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = getRequestUser(request);
+  const user = await getSessionUser(request);
   if (!user) return unauthorized();
   const { id } = await context.params;
   const db = getDb();
@@ -39,12 +39,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   for (const [offset, file] of files.entries()) {
     const imageId = crypto.randomUUID();
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-120);
-    const objectKey = `${user}/${id}/${imageId}-${safeName}`;
+    const objectKey = `${user.id}/${id}/${imageId}-${safeName}`;
     await bucket.put(objectKey, file.stream(), { httpMetadata: { contentType: file.type } });
     rows.push({
       id: imageId, projectId: id, objectKey, filename: file.name,
       contentType: file.type, byteSize: file.size, originalPosition: start + offset,
-      uploadedBy: user, createdAt: new Date(),
+      uploadedBy: user.email, createdAt: new Date(),
     });
   }
   await db.insert(projectImages).values(rows);
